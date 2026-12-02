@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <title>نظام إدارة المطعم والرقابة المالية</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -308,6 +309,21 @@
     .low{color:var(--danger);font-weight:800}
     .pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--surface-2)}
     #toast{position:fixed;bottom:20px;left:20px;background:var(--success);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:99}
+    @media(max-width:640px){
+      header{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+      .container{padding:0 10px 30px;margin-top:14px}
+      input,select{font-size:16px}
+      .form-grid{grid-template-columns:1fr 1fr}.form-grid .btn{grid-column:1/-1}
+      .kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:18px}
+      table,tbody{display:block;width:100%}
+      tr.hd{display:none}
+      tr{display:block;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;padding:6px 12px;background:var(--surface)}
+      td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:none;padding:5px 0}
+      td::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:12px}
+      td[data-label=""]::before{content:none}
+      td input{max-width:150px!important}
+      .den{grid-template-columns:1fr 1fr}
+    }
     .den{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
   </style>
 </head>
@@ -315,7 +331,7 @@
 <div id="toast"></div>
 <div id="login" class="login-wrap"><div class="login-card">
   <h1>نظام إدارة المطعم والرقابة المالية</h1><p>مقهى كايرو</p>
-  <div class="field"><label>رابط الـ API (Apps Script Web App)</label><input id="lu" dir="ltr"></div><br>
+  <div id="urlbox"><div class="field"><label>رابط الـ API (Apps Script Web App)</label><input id="lu" dir="ltr"></div><br></div>
   <div class="field"><label>اسم الدخول</label><input id="ll"></div><br>
   <div class="field"><label>كلمة المرور</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')doLogin()"></div><br>
   <button class="btn btn-primary" style="width:100%" onclick="doLogin()">دخول</button>
@@ -328,7 +344,10 @@
   <div class="container" id="main"></div>
 </div>
 <script>
-let U=localStorage.getItem('api')||'',T='',D={},cur='dash';
+/* ضع هنا رابط Apps Script (ينتهي بـ /exec) ليختفي حقل الرابط من شاشة الدخول */
+const API_URL='https://script.google.com/macros/s/AKfycbyT6s835W9dMUBEdwDmIss64sLVmtiRYTCJsgdKzB1DvPHG9zFQi6XLXos8yoS_F0jdjw/exec';
+const TG=window.Telegram&&Telegram.WebApp;if(TG){TG.ready();TG.expand();try{TG.setHeaderColor('#0f172a')}catch(e){}}
+let U=API_URL||localStorage.getItem('api')||'',T='',D={},cur='dash';
 const $=id=>document.getElementById(id),f=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),
 esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
 today=()=>new Date().toISOString().slice(0,10),
@@ -343,8 +362,8 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';setTi
 const opts=a=>a.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
 async function call(a,p){const r=await fetch(U,{method:'POST',body:JSON.stringify({auth:{token:T},action:a,payload:p||{}})});
   const j=await r.json();if(j.error){if(/^AUTH:/.test(j.error))logout();throw new Error(j.error.replace('AUTH:',''))}return j}
-$('lu').value=U;
-async function doLogin(){U=$('lu').value.trim();localStorage.setItem('api',U);$('le').textContent='';
+$('lu').value=U;if(API_URL)$('urlbox').style.display='none';
+async function doLogin(){U=API_URL||$('lu').value.trim();if(!API_URL)localStorage.setItem('api',U);$('le').textContent='';
   try{const r=await call('login',{login:$('ll').value,password:$('lp').value});T=r.token;await load()}catch(x){$('le').textContent=x.message}}
 function logout(){T='';$('app').style.display='none';$('login').style.display='flex'}
 async function load(){D=await call('getData',{from:$('pf')?.value,to:$('pt')?.value});
@@ -357,8 +376,8 @@ function F(id,fields,act,btn,cls){return `<form class="form-grid" onsubmit="retu
 async function sub(e,act){e.preventDefault();const p={};new FormData(e.target).forEach((v,k)=>p[k]=v);
   e.target.querySelectorAll('input[type=checkbox]').forEach(c=>p[c.name]=c.checked);
   try{await call(act,p);toast('تم الحفظ ✔');await load()}catch(x){alert(x.message)}return false}
-function Tb(c,r,da){const own=D.me.role==='owner';return `<div style="overflow-x:auto"><table><tr>${c.map(x=>`<th>${x[1]}</th>`).join('')}${da?'<th></th>':''}</tr>`+
-  r.map(o=>`<tr>${c.map(x=>`<td>${x[2]?x[2](o[x[0]],o):esc(o[x[0]])}</td>`).join('')}${da?`<td>${own?`<button class="btn" style="background:var(--danger-bg);color:var(--danger);padding:3px 10px" onclick="del('${da}','${o.id}')">حذف</button>`:''}</td>`:''}</tr>`).join('')+'</table></div>'}
+function Tb(c,r,da){const own=D.me.role==='owner';return `<div style="overflow-x:auto"><table><tr class="hd">${c.map(x=>`<th>${x[1]}</th>`).join('')}${da?'<th></th>':''}</tr>`+
+  r.map(o=>`<tr>${c.map(x=>`<td data-label="${x[1]}">${x[2]?x[2](o[x[0]],o):esc(o[x[0]])}</td>`).join('')}${da?`<td data-label="">${own?`<button class="btn" style="background:var(--danger-bg);color:var(--danger);padding:3px 10px" onclick="del('${da}','${o.id}')">حذف</button>`:''}</td>`:''}</tr>`).join('')+'</table></div>'}
 async function del(a,id){if(!confirm('تأكيد الحذف؟'))return;try{await call(a,{id});await load()}catch(x){alert(x.message)}}
 const card=(t,b)=>`<div class="card"><div class="card-header"><h3 class="card-title">${t}</h3></div>${b}</div>`,
 kpi=(c,l,v,s)=>`<div class="kpi ${c}"><div class="kpi-label">${l}</div><div class="kpi-value">${f(v)}</div><div class="kpi-sub">${s||D.S.currency}</div></div>`,
@@ -386,7 +405,7 @@ wh(){const lowCls=x=>x.qty<=0?'low':'';
  return card('رصيد المخزن',Tb([['name','الصنف'],['dept','القسم',v=>DEPT[v]],['category','الفئة'],['qty','الرصيد',(v,o)=>`<span class="${lowCls(o)}">${f(v)}</span>`],['unit','الوحدة'],['unit_cost','تكلفة الوحدة',f],['value','القيمة',f]],D.stock))+
  card('صرف إلى المطبخ / البار',F('i',[['date','التاريخ','date',`value="${today()}"`],['material_id','الصنف','select',{h:matOpts(),on:'onchange="syncUnit(this)"'}],['qty','الكمية','number','step="any" required'],
  ['unit','الوحدة','select',{h:unitOpts()}],['dept','صرف إلى','select',{h:opts([['kitchen','المطبخ'],['bar','البار']])}],['notes','ملاحظات']],'issueStock','تنفيذ الصرف','btn-out'))+
- card('جرد وتسوية المخزن (أدخل الكمية الفعلية بوحدة الصنف)',`<div style="overflow-x:auto"><table><tr><th>الصنف</th><th>الرصيد الدفتري</th><th>الوحدة</th><th>الكمية الفعلية</th></tr>${D.stock.map(x=>`<tr><td>${esc(x.name)}</td><td>${f(x.qty)}</td><td>${esc(x.unit)}</td><td><input type="number" step="any" id="c_${x.id}" style="max-width:140px"></td></tr>`).join('')}</table></div><br><button class="btn btn-primary" onclick="stk()">اعتماد تسوية الجرد</button>`)+
+ card('جرد وتسوية المخزن (أدخل الكمية الفعلية بوحدة الصنف)',`<div style="overflow-x:auto"><table><tr class="hd"><th>الصنف</th><th>الرصيد الدفتري</th><th>الوحدة</th><th>الكمية الفعلية</th></tr>${D.stock.map(x=>`<tr><td data-label="الصنف">${esc(x.name)}</td><td data-label="الرصيد الدفتري">${f(x.qty)}</td><td data-label="الوحدة">${esc(x.unit)}</td><td data-label="الكمية الفعلية"><input type="number" step="any" id="c_${x.id}" style="max-width:140px"></td></tr>`).join('')}</table></div><br><button class="btn btn-primary" onclick="stk()">اعتماد تسوية الجرد</button>`)+
  card('حركة المخزن',Tb([['date','التاريخ'],['type','الحركة',v=>MV[v]],['material_name','الصنف'],['dept','القسم',v=>DEPT[v]],['qty','الكمية',f],['unit','الوحدة'],['notes','ملاحظات'],['by','بواسطة']],D.moves))},
 close(){return card('جرد النقدية والإغلاق اليومي',`<div class="form-grid"><div class="field"><label>التاريخ</label><input type="date" id="cd" value="${today()}"></div>
  <div class="field"><label>مبيعات الكاشير (POS)</label><input type="number" id="pos" oninput="calc()"></div></div><br><b>عدّ الفئات النقدية (عدد الأوراق)</b><br><br>
