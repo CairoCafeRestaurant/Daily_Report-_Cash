@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة المطعم والرقابة المالية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --purchase: #d97706;
+      --purchase-bg: #fef3c7;
+      --expense: #7c3aed;
+      --expense-bg: #ede9fe;
+      --total-out: #be123c;
+      --total-out-bg: #ffe4e6;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Login Screen */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      padding: 32px;
+      border-radius: 18px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+    .login-card h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: var(--primary);
+      text-align: center;
+    }
+    .login-card p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    /* Top Header & Nav */
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .badge-role {
+      background: rgba(255,255,255,0.16);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .nav-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { background: var(--surface-2); color: var(--text); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.25);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 22px auto;
+      padding: 0 18px 40px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grid */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::before {
+      content: '';
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 5px;
+      background: var(--primary);
+    }
+    .kpi.purchase::before { background: var(--purchase); }
+    .kpi.expense::before { background: var(--expense); }
+    .kpi.total-out {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);
+      border-color: #fecdd3;
+    }
+    .kpi.total-out::before { background: var(--total-out); }
+    .kpi.profit::before { background: var(--success); }
+
+    .kpi-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .kpi.total-out .kpi-value { color: var(--total-out); }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Progress Bar for Combined Expenses */
+    .split-bar-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .split-bar {
+      height: 16px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 10px 0;
+    }
+    .bar-purchases { background: var(--purchase); transition: width 0.4s; }
+    .bar-expenses { background: var(--expense); transition: width 0.4s; }
+    .split-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-left: 6px;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 700; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--purchase);
+      padding-top: 8px;
+    }
+    .checkbox-row input { width: auto; }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-purchase { background: var(--purchase); color: #fff; }
+    .btn-purchase:hover { background: #b45309; }
+    .btn-purchase{background:var(--purchase);color:#fff}
+    .btn-expense{background:var(--expense);color:#fff}
+    .btn-out{background:var(--total-out);color:#fff}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:var(--surface-2);text-align:right;padding:8px;border-bottom:2px solid var(--border);white-space:nowrap}
+    td{padding:7px 8px;border-bottom:1px solid var(--border)}
+    .low{color:var(--danger);font-weight:800}
+    .pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--surface-2)}
+    #toast{position:fixed;bottom:20px;left:20px;background:var(--success);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:99}
+    .den{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  </style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="login" class="login-wrap"><div class="login-card">
+  <h1>نظام إدارة المطعم والرقابة المالية</h1><p>مقهى كايرو</p>
+  <div class="field"><label>رابط الـ API (Apps Script Web App)</label><input id="lu" dir="ltr"></div><br>
+  <div class="field"><label>اسم الدخول</label><input id="ll"></div><br>
+  <div class="field"><label>كلمة المرور</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')doLogin()"></div><br>
+  <button class="btn btn-primary" style="width:100%" onclick="doLogin()">دخول</button>
+  <p id="le" style="color:var(--danger);text-align:center"></p>
+</div></div>
+<div id="app" style="display:none">
+  <header><div class="brand">☕ مقهى كايرو <span class="badge-role" id="who"></span></div>
+    <button class="btn" style="background:rgba(255,255,255,.16);color:#fff" onclick="logout()">خروج</button></header>
+  <div class="nav-tabs" id="tabs"></div>
+  <div class="container" id="main"></div>
+</div>
+<script>
+let U=localStorage.getItem('api')||'',T='',D={},cur='dash';
+const $=id=>document.getElementById(id),f=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+today=()=>new Date().toISOString().slice(0,10),
+DEPT={kitchen:'مطبخ',bar:'بار'},TYPE={fixed:'ثابتة',general:'عامة'},MV={in:'وارد',issue:'صرف',adjust:'تسوية جرد'},
+CATS={kitchen:['لحوم','دواجن','أسماك','خضار وفاكهة','ألبان وجبن','حبوب وبقوليات','بهارات وتوابل','زيوت وصلصات','مخبوزات ودقيق','معلبات'],
+bar:['بن وقهوة','شاي وأعشاب','عصائر ومشروبات','مياه ومشروبات غازية','ألبان وقشطة','سكر ومحليات','معسل وفحم','كاسات ومستلزمات البار']},
+ECATS={fixed:['إيجار','رواتب وأجور','كهرباء وماء وغاز','إنترنت واتصالات','تراخيص وضرائب','تأمين'],
+general:['إصلاحات وصيانة','أدوات تنظيف','أدوات مطبخ وتشغيل','مطبوعات ودعاية','مواصلات ونقل','أخرى']},
+DEN=[200000,100000,50000,20000,10000,5000,2000,1000],
+TABS=[['dash','لوحة التحكم'],['buy','المشتريات'],['exp','المصروفات'],['wh','المخزن'],['close','جرد النقدية اليومي'],['mat','الأصناف']];
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2000)};
+const opts=a=>a.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+async function call(a,p){const r=await fetch(U,{method:'POST',body:JSON.stringify({auth:{token:T},action:a,payload:p||{}})});
+  const j=await r.json();if(j.error){if(/^AUTH:/.test(j.error))logout();throw new Error(j.error.replace('AUTH:',''))}return j}
+$('lu').value=U;
+async function doLogin(){U=$('lu').value.trim();localStorage.setItem('api',U);$('le').textContent='';
+  try{const r=await call('login',{login:$('ll').value,password:$('lp').value});T=r.token;await load()}catch(x){$('le').textContent=x.message}}
+function logout(){T='';$('app').style.display='none';$('login').style.display='flex'}
+async function load(){D=await call('getData',{from:$('pf')?.value,to:$('pt')?.value});
+  $('login').style.display='none';$('app').style.display='block';$('who').textContent=D.me.name+' · '+D.me.role;render()}
+function render(){$('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab-btn ${k===cur?'active':''}" onclick="cur='${k}';render()">${l}</button>`).join('');
+  $('main').innerHTML=VIEW[cur]();if(cur==='close')calc();if(cur==='buy')buyHint();document.querySelectorAll('select[name=material_id]').forEach(syncUnit)}
+/* --- مكوّنات عامة --- */
+function F(id,fields,act,btn,cls){return `<form class="form-grid" onsubmit="return sub(event,'${act}')">`+fields.map(([n,l,t,o])=>`<div class="field"><label>${l}</label>`+
+  (t==='select'?`<select name="${n}" ${o.on||''}>${o.h}</select>`:`<input name="${n}" type="${t||'text'}" ${o||''}>`)+`</div>`).join('')+`<button class="btn ${cls||'btn-primary'}">${btn}</button></form>`}
+async function sub(e,act){e.preventDefault();const p={};new FormData(e.target).forEach((v,k)=>p[k]=v);
+  e.target.querySelectorAll('input[type=checkbox]').forEach(c=>p[c.name]=c.checked);
+  try{await call(act,p);toast('تم الحفظ ✔');await load()}catch(x){alert(x.message)}return false}
+function Tb(c,r,da){const own=D.me.role==='owner';return `<div style="overflow-x:auto"><table><tr>${c.map(x=>`<th>${x[1]}</th>`).join('')}${da?'<th></th>':''}</tr>`+
+  r.map(o=>`<tr>${c.map(x=>`<td>${x[2]?x[2](o[x[0]],o):esc(o[x[0]])}</td>`).join('')}${da?`<td>${own?`<button class="btn" style="background:var(--danger-bg);color:var(--danger);padding:3px 10px" onclick="del('${da}','${o.id}')">حذف</button>`:''}</td>`:''}</tr>`).join('')+'</table></div>'}
+async function del(a,id){if(!confirm('تأكيد الحذف؟'))return;try{await call(a,{id});await load()}catch(x){alert(x.message)}}
+const card=(t,b)=>`<div class="card"><div class="card-header"><h3 class="card-title">${t}</h3></div>${b}</div>`,
+kpi=(c,l,v,s)=>`<div class="kpi ${c}"><div class="kpi-label">${l}</div><div class="kpi-value">${f(v)}</div><div class="kpi-sub">${s||D.S.currency}</div></div>`,
+unitOpts=()=>opts(D.units.map(u=>[u,u])),
+matOpts=d=>opts(D.materials.filter(m=>!d||m.dept===d).map(m=>[m.id,`${m.name} (${m.unit}) — ${DEPT[m.dept||'kitchen']}`]));
+/* --- الشاشات --- */
+const VIEW={
+dash(){const p=D.performance,o=p.outflows,s=p.sales,sv=D.stock.reduce((t,x)=>t+x.value,0),tot=o.total_expenses||1;
+ return card('الفترة',`<div class="form-grid"><div class="field"><label>من</label><input type="date" id="pf" value="${p.period.from}"></div><div class="field"><label>إلى</label><input type="date" id="pt" value="${p.period.to}"></div><button class="btn btn-primary" onclick="load()">تحديث</button></div>`)+
+ `<div class="kpi-grid">${kpi('','صافي المبيعات',s.net_sales)}${kpi('purchase','مشتريات المطبخ',o.purchases_by_dept.kitchen)}${kpi('purchase','مشتريات البار',o.purchases_by_dept.bar)}
+ ${kpi('expense','مصروفات ثابتة',o.expenses_by_type.fixed)}${kpi('expense','مصروفات عامة',o.expenses_by_type.general)}${kpi('total-out','إجمالي المصروفات',o.total_expenses,o.expense_to_net_sales_pct+'% من صافي المبيعات')}
+ ${kpi('profit','صافي التدفق التشغيلي',p.operating_net_cash_flow)}${kpi('','قيمة المخزون الحالي',sv)}${kpi('','مصروف للمطبخ (تكلفة)',D.consumption.kitchen)}${kpi('','مصروف للبار (تكلفة)',D.consumption.bar)}${kpi('','عجز/زيادة الصندوق',s.cash_variance_total)}</div>`+
+ `<div class="split-bar-wrap"><b>توزيع المصروفات</b><div class="split-bar"><div class="bar-purchases" style="width:${o.purchases_share_pct}%"></div><div class="bar-expenses" style="width:${o.expenses_share_pct}%"></div></div>
+ <div class="split-legend"><span><i class="dot" style="background:var(--purchase)"></i>مشتريات ${o.purchases_share_pct}%</span><span><i class="dot" style="background:var(--expense)"></i>مصروفات ${o.expenses_share_pct}%</span></div></div>`},
+buy(){return card('تسجيل مشتريات (تدخل المخزن تلقائياً)',F('b',[['date','التاريخ','date',`value="${today()}"`],['material_id','الصنف','select',{h:matOpts(),on:'onchange="buyHint()" id="bm"'}],
+ ['qty','الكمية','number','step="any" required'],['unit','الوحدة','select',{h:unitOpts()}],['total_amount','إجمالي الفاتورة','number','step="any" required'],['supplier','المورد'],
+ ['payment_source','مصدر الدفع','select',{h:opts([['صندوق الكاشير','صندوق الكاشير'],['حساب المالك','حساب المالك'],['آجل','آجل']])}],['receipt_ref','رقم الإيصال'],
+ ['update_material_cost','تحديث سعر الصنف','checkbox','']],'addPurchase','حفظ الشراء','btn-purchase')+'<p id="bh" class="kpi-sub"></p>')+
+ card('آخر المشتريات',Tb([['date','التاريخ'],['material_name','الصنف'],['dept','القسم',v=>DEPT[v]||'مطبخ'],['category','الفئة'],['qty','الكمية'],['unit','الوحدة'],['total_amount','الإجمالي',f],['supplier','المورد'],['by','بواسطة']],D.purchases,'deletePurchase'))},
+exp(){return card('تسجيل مصروف',F('e',[['date','التاريخ','date',`value="${today()}"`],['exp_type','النوع','select',{h:opts([['fixed','ثابتة'],['general','عامة']]),on:'onchange="ecat(this.value)"'}],
+ ['category','البند','select',{h:opts(ECATS.fixed.map(x=>[x,x])),on:'id="ec"'}],['description','الوصف','text','required'],['amount','المبلغ','number','step="any" required'],
+ ['payment_source','مصدر الدفع','select',{h:opts([['صندوق الكاشير','صندوق الكاشير'],['حساب المالك','حساب المالك']])}],['receipt_ref','رقم الإيصال']],'addExpense','حفظ المصروف','btn-expense'))+
+ card('آخر المصروفات',Tb([['date','التاريخ'],['exp_type','النوع',v=>TYPE[v]||'عامة'],['category','البند'],['description','الوصف'],['amount','المبلغ',f],['payment_source','المصدر'],['by','بواسطة']],D.expenses,'deleteExpense'))},
+wh(){const lowCls=x=>x.qty<=0?'low':'';
+ return card('رصيد المخزن',Tb([['name','الصنف'],['dept','القسم',v=>DEPT[v]],['category','الفئة'],['qty','الرصيد',(v,o)=>`<span class="${lowCls(o)}">${f(v)}</span>`],['unit','الوحدة'],['unit_cost','تكلفة الوحدة',f],['value','القيمة',f]],D.stock))+
+ card('صرف إلى المطبخ / البار',F('i',[['date','التاريخ','date',`value="${today()}"`],['material_id','الصنف','select',{h:matOpts(),on:'onchange="syncUnit(this)"'}],['qty','الكمية','number','step="any" required'],
+ ['unit','الوحدة','select',{h:unitOpts()}],['dept','صرف إلى','select',{h:opts([['kitchen','المطبخ'],['bar','البار']])}],['notes','ملاحظات']],'issueStock','تنفيذ الصرف','btn-out'))+
+ card('جرد وتسوية المخزن (أدخل الكمية الفعلية بوحدة الصنف)',`<div style="overflow-x:auto"><table><tr><th>الصنف</th><th>الرصيد الدفتري</th><th>الوحدة</th><th>الكمية الفعلية</th></tr>${D.stock.map(x=>`<tr><td>${esc(x.name)}</td><td>${f(x.qty)}</td><td>${esc(x.unit)}</td><td><input type="number" step="any" id="c_${x.id}" style="max-width:140px"></td></tr>`).join('')}</table></div><br><button class="btn btn-primary" onclick="stk()">اعتماد تسوية الجرد</button>`)+
+ card('حركة المخزن',Tb([['date','التاريخ'],['type','الحركة',v=>MV[v]],['material_name','الصنف'],['dept','القسم',v=>DEPT[v]],['qty','الكمية',f],['unit','الوحدة'],['notes','ملاحظات'],['by','بواسطة']],D.moves))},
+close(){return card('جرد النقدية والإغلاق اليومي',`<div class="form-grid"><div class="field"><label>التاريخ</label><input type="date" id="cd" value="${today()}"></div>
+ <div class="field"><label>مبيعات الكاشير (POS)</label><input type="number" id="pos" oninput="calc()"></div></div><br><b>عدّ الفئات النقدية (عدد الأوراق)</b><br><br>
+ <div class="den">${DEN.map(d=>`<div class="field"><label>${f(d)}</label><input type="number" min="0" id="d${d}" oninput="calc()"></div>`).join('')}</div><br>
+ <div class="form-grid"><div class="field"><label>إجمالي الكاش المعدود</label><b id="cashT" style="font-size:20px">0</b></div>
+ <div class="field"><label>بطاقات / كي نت</label><input type="number" id="card" oninput="calc()"></div><div class="field"><label>تطبيقات التوصيل</label><input type="number" id="apps" oninput="calc()"></div>
+ <div class="field"><label>مصروفات من الصندوق</label><input type="number" id="petty" oninput="calc()"></div><div class="field"><label>فواتير ملغاة</label><input type="number" id="voids"></div>
+ <div class="field"><label>ملاحظات</label><input id="cn"></div><div class="field"><label>الفرق (عجز − / زيادة +)</label><b id="var" style="font-size:20px">0</b></div>
+ <button class="btn btn-primary" onclick="closeDay()">اعتماد الإغلاق</button></div>`)+
+ card('آخر الإغلاقات',Tb([['date','التاريخ'],['pos_sales','POS',f],['cash_actual','كاش',f],['card_actual','بطاقة',f],['apps_actual','تطبيقات',f],['petty_cash_expenses','مصروفات',f],['cash_variance','الفرق',(v)=>`<span class="${v<0?'low':''}">${f(v)}</span>`],['by','بواسطة']],D.closings,'deleteClosing'))},
+mat(){return card('إضافة صنف',F('m',[['name','اسم الصنف','text','required'],['dept','القسم','select',{h:opts([['kitchen','مطبخ'],['bar','بار']]),on:'onchange="mcat(this.value)"'}],
+ ['category','الفئة','text','list="mc" id="mcf"'],['unit','وحدة القياس','select',{h:unitOpts()}],['unit_cost','سعر الوحدة','number','step="any" value="0"'],['yield_pct','نسبة الصافي %','number','value="100" min="1" max="100"']],'addMaterial','إضافة'))+
+ `<datalist id="mc">${CATS.kitchen.map(c=>`<option value="${c}">`).join('')}</datalist>`+
+ card('الأصناف',Tb([['name','الصنف'],['dept','القسم',v=>DEPT[v||'kitchen']],['category','الفئة'],['unit','الوحدة'],['unit_cost','السعر',f],['yield_pct','الصافي %']],D.materials,'deleteMaterial'))}};
+/* --- دوال مساعدة --- */
+function ecat(t){$('ec').innerHTML=opts(ECATS[t].map(x=>[x,x]))}
+function mcat(d){$('mc').innerHTML=CATS[d].map(c=>`<option value="${c}">`).join('')}
+function syncUnit(sel){const m=D.materials.find(x=>x.id===sel.value);if(m&&sel.form&&sel.form.unit)sel.form.unit.value=m.unit}
+function buyHint(){syncUnit($('bm'));const m=D.materials.find(x=>x.id===$('bm')?.value);if(m)$('bh').textContent=`وحدة الصنف: ${m.unit} — آخر سعر: ${f(m.unit_cost)} (الوحدات المسموح بالتحويل بينها: كجم↔جم، لتر↔مل؛ غير ذلك اشترِ بنفس وحدة الصنف)`}
+function calc(){let c=0;DEN.forEach(d=>c+=d*(+$('d'+d).value||0));$('cashT').textContent=f(c);
+  const v=c+(+$('card').value||0)+(+$('apps').value||0)+(+$('petty').value||0)-(+$('pos').value||0);$('var').textContent=f(v);$('var').style.color=v<0?'var(--danger)':'var(--success)'}
+async function closeDay(){const den={};DEN.forEach(d=>den[d]=+$('d'+d).value||0);
+  try{await call('submitDailyClosing',{date:$('cd').value,pos_sales:$('pos').value,card_actual:$('card').value,apps_actual:$('apps').value,petty_cash_expenses:$('petty').value,voids_amount:$('voids').value,notes:$('cn').value,denominations:den});toast('تم الإغلاق ✔');await load()}catch(x){alert(x.message)}}
+async function stk(){const counts=D.stock.map(x=>({material_id:x.id,counted:$('c_'+x.id).value})).filter(c=>c.counted!=='');
+  if(!confirm('سيتم تعديل رصيد '+counts.length+' صنف. متابعة؟'))return;
+  try{const r=await call('stocktake',{counts});toast('أصناف معدّلة: '+r.adjusted+' | فرق القيمة: '+f(r.variance_value));await load()}catch(x){alert(x.message)}}
+</script>
+</body>
+</html>
