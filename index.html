@@ -346,7 +346,7 @@
 </div>
 <script>
 /* ضع هنا رابط Apps Script (ينتهي بـ /exec) ليختفي حقل الرابط من شاشة الدخول */
-const API_URL='https://script.google.com/macros/s/AKfycbzD5sfKQSgO7P13jcCzjP3u2Kv7S2nzvSAvscPdU8LhUOl6-RzPEm-xCSMlAMHcXzGbvg/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbyT6s835W9dMUBEdwDmIss64sLVmtiRYTCJsgdKzB1DvPHG9zFQi6XLXos8yoS_F0jdjw/exec';
 const TG=window.Telegram&&Telegram.WebApp;if(TG){TG.ready();TG.expand();try{TG.setHeaderColor('#0f172a')}catch(e){}}
 let U=API_URL||localStorage.getItem('api')||'',T='',D={},cur='dash';
 const $=id=>document.getElementById(id),f=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),
@@ -422,6 +422,44 @@ mat(){return card('إضافة صنف',F('m',[['name','اسم الصنف','text',
  ['category','الفئة','text','list="mc" id="mcf"'],['unit','وحدة القياس','select',{h:unitOpts()}],['unit_cost','سعر الوحدة','number','step="any" value="0"'],['yield_pct','نسبة الصافي %','number','value="100" min="1" max="100"']],'addMaterial','إضافة'))+
  `<datalist id="mc">${CATS.kitchen.map(c=>`<option value="${c}">`).join('')}</datalist>`+
  card('الأصناف',Tb([['name','الصنف'],['dept','القسم',v=>DEPT[v||'kitchen']],['category','الفئة'],['unit','الوحدة'],['unit_cost','السعر',f],['yield_pct','الصافي %']],D.materials,'deleteMaterial'))}};
+close(){
+  const denInputs = DEN.map(d => `
+    <div class="field">
+      <label>${f(d)} ${D.S.currency}</label>
+      <input type="number" min="0" id="d${d}" value="0" oninput="calc()" onfocus="if(this.value=='0')this.value=''">
+    </div>`).join('');
+
+  return card('إغلاق وجرد النقدية اليومي (مطابقة الصندوق)', `
+    <div class="form-grid" style="margin-bottom:16px">
+      <div class="field"><label>التاريخ</label><input type="date" id="cd" value="${today()}"></div>
+      <div class="field"><label>إجمالي مبيعات الكاشير (POS)</label><input type="number" step="any" id="pos" oninput="calc()" placeholder="0"></div>
+      <div class="field"><label>مبيعات البطاقات (Uzcard / Humo)</label><input type="number" step="any" id="card" oninput="calc()" placeholder="0"></div>
+      <div class="field"><label>تطبيقات التوصيل (Yandex / Uzum)</label><input type="number" step="any" id="apps" oninput="calc()" placeholder="0"></div>
+      <div class="field"><label>مصروفات نقدية من الدرج</label><input type="number" step="any" id="petty" oninput="calc()" placeholder="0"></div>
+      <div class="field"><label>فواتير ملغاة (Voids)</label><input type="number" step="any" id="voids" placeholder="0"></div>
+    </div>
+
+    <div style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);margin-bottom:16px">
+      <b style="display:block;margin-bottom:10px;font-size:14px">💵 عدّ الفئات النقدية في الدرج (UZS):</b>
+      <div class="den">${denInputs}</div>
+    </div>
+
+    <div class="kpi-grid" style="margin-bottom:16px">
+      <div class="kpi"><div class="kpi-label">إجمالي الكاش الفعلي بالدرج</div><div class="kpi-value" id="cashT">0</div></div>
+      <div class="kpi"><div class="kpi-label">فرق الصندوق (عجز / زيادة)</div><div class="kpi-value" id="var">0</div></div>
+    </div>
+
+    <div class="field" style="margin-bottom:14px"><label>ملاحظات الإغلاق</label><input type="text" id="cn" placeholder="أي ملاحظات حول العجز أو الزيادة..."></div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeDay()">اعتماد الإغلاق اليومي وإرسال التقرير</button>
+  `) + card('سجل الإغلاقات اليومية السابقة', Tb([
+    ['date','التاريخ'],['pos_sales','مبيعات POS',f],['cash_actual','الكاش الفعلي',f],
+    ['card_actual','البطاقات',f],['petty_cash_expenses','مصروفات الدرج',f],
+    ['cash_variance','الفرق',v=>`<span class="${v<0?'low':''}">${v>0?'+':''}${f(v)}</span>`],
+    ['tax_amount','الضريبة',f],['est_net_profit','صافي الربح',f],['by','بواسطة']
+  ], D.closings, 'deleteClosing'));
+},
+
+
 /* --- دوال مساعدة --- */
 function ecat(t){$('ec').innerHTML=opts(ECATS[t].map(x=>[x,x]))}
 function mcat(d){$('mc').innerHTML=CATS[d].map(c=>`<option value="${c}">`).join('')}
